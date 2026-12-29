@@ -1,0 +1,75 @@
+{
+  "name": "nexora",
+  "version": "1.0.0",
+  "description": "NEXORA — AI Workspace & Monitor (Claude Code + Codex desktop workspace)",
+  "author": "Hoang Duc Anh (Danny) <anhhd72@gmail.com>",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "dev": "node scripts/build.mjs && electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "package": "npm run build && zsh scripts/package.sh"
+  },
+  "license": "AGPL-3.0-only",
+  "type": "commonjs",
+  "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "@supabase/supabase-js": "^2.120.0",
+    "@types/dompurify": "^3.0.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dompurify": "^3.5.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "productName": "NEXORA",
+  "private": true,
+  "build": {
+    "appId": "app.nexora.workspace",
+    "productName": "NEXORA",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "package.json"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.icns",
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSDocumentsFolderUsageDescription": "NEXORA mở các workspace bạn chọn để Claude Code/Codex làm việc.",
+        "NSMicrophoneUsageDescription": "NEXORA dùng micro khi bạn bấm nút mic để nói (chuyển giọng nói thành chữ ngay trên máy)."
+      }
+    },
+    "dmg": {
+      "title": "NEXORA"
+    },
+    "electronLanguages": [
+      "en",
+      "vi",
+      "zh_CN",
+      "ko",
+      "ja"
+    ],
+    "compression": "maximum"
+  }
+}
