@@ -1,83 +1,110 @@
-# NEXORA — AI Workspace & Monitor
+<div align="center">
 
-Ứng dụng desktop macOS để làm việc hằng ngày với **Claude Code** và **Codex** đã cài sẵn trên máy, kèm lịch sử trò chuyện, quản lý nhiều tài khoản, Plugins/MCP/Skills, Artifacts và **AI Monitor** theo dõi hạn mức 5 giờ / tuần.
+<img src="docs/img/banner.svg" alt="NEXORA — Một nơi cho Claude Code & Codex" width="100%">
 
-NEXORA **không** phải chatbot mới: mọi yêu cầu đi qua chính CLI `claude` và `codex` trên máy, với phiên đăng nhập sẵn có của bạn.
+<br><br>
 
-## Cài đặt
+[![Release](https://img.shields.io/github/v/release/danny72vn/nexora?style=flat-square&color=6d4dff&label=release)](https://github.com/danny72vn/nexora/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111?style=flat-square&logo=apple&logoColor=white)](https://github.com/danny72vn/nexora/releases/latest)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-1fb6ff?style=flat-square)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/danny72vn/nexora/total?style=flat-square&color=22c55e)](https://github.com/danny72vn/nexora/releases)
 
-**Yêu cầu:** macOS trên Apple Silicon (M1 trở lên). Cần cài sẵn ít nhất một trong hai: [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) ≥ 2.1.326, hoặc [Codex CLI](https://github.com/openai/codex) có `app-server`. NEXORA không tự cài hay cập nhật các CLI này.
+[English](README.md) · **Tiếng Việt**
 
-1. Tải `NEXORA-<version>-arm64.dmg` ở mục Releases, mở ra và kéo **NEXORA** vào Applications.
-2. Bản phát hành được ký ad-hoc, chưa notarize. Nếu macOS báo "NEXORA bị hỏng" hoặc "không xác minh được nhà phát triển", chạy một lần rồi mở lại:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/NEXORA.app
-   ```
-3. NEXORA tự tìm `claude` và `codex` (PATH của login shell, Homebrew, npm, `~/.local/bin`). Nếu không thấy: **Cài đặt → Claude Code & Codex → Chọn thủ công**.
-4. **Đăng nhập:**
-   - CLI đã đăng nhập sẵn trên máy thì NEXORA dùng luôn, không đăng nhập lại.
-   - Chưa đăng nhập thì vào **Cài đặt → Tài khoản → Đăng nhập**. Terminal sẽ mở lệnh đăng nhập chính thức; xong bấm **Kiểm tra**.
-   - CLI chưa cài thì nút đổi thành **Hướng dẫn cài**.
-5. macOS có thể hỏi quyền cho "NEXORA Safe Storage" (Keychain). Chọn **Cho phép**: API key và token được mã hoá bằng khoá này.
+### [⬇️ Tải NEXORA cho Mac](https://github.com/danny72vn/nexora/releases/latest)
 
-Dữ liệu của NEXORA nằm ở `~/Library/Application Support/NEXORA` trên máy của từng người. Repo không chứa tài khoản, token hay lịch sử nào.
+<sub>Miễn phí · macOS chip Apple (M1 trở lên) · khoảng 130 MB</sub>
 
-## Sử dụng nhanh
+</div>
 
-| Thao tác | Cách làm |
+---
+
+## NEXORA là gì?
+
+NEXORA là app macOS miễn phí, gom **Claude Code** và **Codex** vào một cửa sổ. Bạn trò chuyện, giao việc, tách riêng tài khoản cá nhân và công ty, và luôn biết mỗi tài khoản còn bao nhiêu hạn mức.
+
+NEXORA **không** phải chatbot mới và không có máy chủ riêng. Mọi yêu cầu đi qua chính `claude` và `codex` đã cài trên máy bạn, dùng tài khoản và gói của bạn. Lịch sử chat, tài khoản và key đều nằm trên máy bạn.
+
+## Có gì hay
+
+| | |
 |---|---|
-| Cuộc trò chuyện mới | **Tạo mới** (⌘N); mũi tên ▾ để chọn Claude Code / Codex hoặc chọn thư mục làm việc |
-| Tìm toàn văn | ô tìm kiếm (⌘K), có hỗ trợ gõ không dấu; lọc theo khoảng thời gian, tài khoản, nhà cung cấp |
-| Chế độ hiển thị | Standard ⌘1 · Focus ⌘2 · Developer ⌘3; ẩn/hiện sidebar ⌘B / ⌥⌘B; kéo mép panel để đổi kích thước |
-| Model / effort / quyền | các ô chọn trên đầu cuộc trò chuyện |
-| Phê duyệt | thẻ màu vàng trong luồng chat: Cho phép · Luôn cho phép trong phiên · Từ chối |
-| Đính kèm | nút 📎 hoặc kéo-thả file vào ô nhập |
-| Skills / lệnh | nút ▦ trong ô nhập |
-| Mở bằng CLI gốc | menu ⋯ của cuộc trò chuyện → mở Terminal và chạy `claude --resume <id>` / `codex resume <id>` |
-| Đổi tài khoản | ô chọn tài khoản trên thanh trên, hoặc mục Tài khoản trong sidebar |
-| Thêm tài khoản | AI Monitor → Thêm tài khoản (hoặc Cài đặt → Tài khoản) |
+| 💬 **Mọi AI ở một nơi** | Claude Code và Codex trong một app. Lịch sử xếp theo thư mục dự án, tìm được toàn bộ nội dung, gõ không dấu cũng ra. |
+| 👥 **Nhiều tài khoản, không lẫn** | Tài khoản cá nhân và công ty, mỗi cái một hồ sơ riêng. Hai hồ sơ lỡ đăng nhập cùng một tài khoản thì NEXORA báo ngay. |
+| 📊 **Hạn mức nhìn là thấy** | Hạn mức 5 giờ và theo tuần của từng tài khoản, cập nhật liên tục. Sắp hết giữa chừng thì **Bàn giao** sang tài khoản khác làm tiếp. |
+| 🧩 **Bảng ý tưởng** | Vẽ quy trình thành các bước nối nhau, ghi app và tiêu chí cho từng bước. AI góp ý rồi chạy thật theo bảng. |
+| 🛠 **Plugins · MCP · Skills** | Cài và quản lý theo từng tài khoản. Mỗi skill có giải thích ngắn bằng tiếng Việt dễ hiểu. |
+| 🔔 **Không lỡ bản mới** | Claude Code hay Codex ra bản mới là ghi chú hiện ở Trang chủ, bấm một cái để Claude giải thích. |
+| 📚 **Kiến thức** | Tin AI và video YouTube chọn theo mục tiêu của bạn. Nhờ AI tóm tắt hoặc lưu lại đọc sau. |
+| 🤖 **Nexo** | Trợ lý nhỏ báo khi AI làm xong hay cần bạn duyệt, kèm mẹo dùng hằng ngày. |
+| 🌏 **5 ngôn ngữ** | Tiếng Việt · English · 中文 · 한국어 · 日本語 |
 
-### Thêm tài khoản Claude / Codex thứ hai
-NEXORA tạo một hồ sơ riêng (`CLAUDE_CONFIG_DIR` / `CODEX_HOME`) trong thư mục dữ liệu của NEXORA rồi mở Terminal với lệnh đăng nhập chính thức (`claude auth login` / `codex login`). Tài khoản đang dùng **không** bị đăng xuất. Sau khi đăng nhập xong, bấm **Kiểm tra**, rồi chạy **Kiểm tra cách ly tài khoản** trong Cài đặt.
+## Cài đặt 3 bước
 
-### Credit của nền tảng video / marketing
-Thêm tài khoản ở **Cài đặt → Tài khoản → Thêm tài khoản**. Với nền tảng có nguồn chính thức, phần đăng nhập mở ngay sau khi thêm. Nút **Kết nối / Đăng nhập** và nút ↻ (kiểm tra lại) có ở cả bảng tài khoản lẫn thẻ trong AI Monitor.
+> **Trước khi cài:** cần cài sẵn và đăng nhập ít nhất một trong hai: [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) (2.1.326 trở lên) hoặc [Codex CLI](https://github.com/openai/codex). NEXORA dùng chúng chứ không thay thế.
 
-| Nền tảng | Nguồn chính thức | Cách kết nối |
-|---|---|---|
-| Dreamina / Seedance | CLI `dreamina-canvas` (cần cài trước) | Tài khoản đầu dùng profile `default`. Mỗi tài khoản thêm có profile riêng: **Đăng nhập** mở Terminal, NEXORA tự nhận khi đăng nhập xong |
-| Kling | MCP chính thức `kling.ai/mcp`, OAuth (PKCE), chỉ xin quyền `account.credit.read` | **Kết nối** mở cửa sổ đăng nhập riêng cho từng tài khoản, cookie riêng, nên nhiều tài khoản Kling không dính nhau |
-| ElevenLabs | REST `/v1/user/subscription` | **Nhập API key** (chỉ cần quyền User: Read), lưu mã hoá |
+**1. Tải về**: lấy file `NEXORA-<phiên bản>-arm64.dmg` ở [bản phát hành mới nhất](https://github.com/danny72vn/nexora/releases/latest).
 
-- **Nền tảng chưa có trong danh sách:** dùng **Thêm nền tảng mới**, rồi chọn một trong hai cách:
-  - **Nhập thủ công:** bạn tự gõ số credit.
-  - **MCP chính thức:** dán địa chỉ MCP của nền tảng, bấm **Kiểm tra** để biết NEXORA có kết nối được không.
-- **Cách NEXORA đọc credit qua MCP:** NEXORA tự tìm công cụ đọc credit và chỉ gọi công cụ chỉ đọc, không có tham số. Nó không bao giờ gọi công cụ tạo ảnh hay video.
-- **Lưu ý về MCP:** chỉ dùng được với máy chủ MCP hỗ trợ OAuth có đăng ký ứng dụng tự động (dynamic client registration). Máy chủ chỉ nhận API key cố định thì dùng Nhập thủ công.
-- **Nền tảng chưa có nguồn chính thức** (Flow, Midjourney, Firefly, Suno, ChatGPT, Gemini…): nhập thủ công, có gắn nhãn rõ.
+**2. Cài**: mở file DMG, kéo **NEXORA** vào **Applications**.
+
+**3. Mở app**: NEXORA chưa có chứng chỉ nhà phát triển của Apple, nên lần đầu macOS có thể báo app *bị hỏng* hoặc *không xác minh được*. Mở **Terminal**, chạy lệnh này một lần rồi mở lại NEXORA:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NEXORA.app
+```
+
+Xong. NEXORA tự tìm `claude` và `codex`, dùng luôn tài khoản đang đăng nhập. Đổi ngôn ngữ ở **Cài đặt → Giao diện → Ngôn ngữ**.
+
+<details>
+<summary><b>Gặp lỗi?</b></summary>
+
+<br>
+
+- **Không tìm thấy Claude Code / Codex**: vào **Cài đặt → Claude Code & Codex → Chọn thủ công** và chỉ tới CLI.
+- **Chưa đăng nhập**: vào **Cài đặt → Tài khoản → Đăng nhập**. Terminal mở lệnh đăng nhập chính thức, xong bấm **Kiểm tra**.
+- **Keychain hỏi "NEXORA Safe Storage"**: chọn **Cho phép**. NEXORA dùng nó để mã hoá API key và token.
+- **Muốn thêm tài khoản Claude/Codex thứ hai?** Vào **Cài đặt → Tài khoản → Thêm tài khoản**. Tài khoản đang dùng không bị đăng xuất.
+
+</details>
+
+## Câu hỏi thường gặp
+
+**Có mất phí không?**
+Không. NEXORA miễn phí và mã nguồn mở. Bạn chỉ dùng gói Claude hoặc ChatGPT mình đang có.
+
+**Dữ liệu có bị gửi đi đâu không?**
+Không. NEXORA không có máy chủ. Lịch sử chat, cài đặt và key nằm ở `~/Library/Application Support/NEXORA/` trên máy bạn, key được mã hoá bằng Keychain của macOS. NEXORA không sửa hay xoá lịch sử gốc của Claude Code và Codex.
+
+**Chạy trên Mac Intel hay Windows được không?**
+Chưa. Bản hiện tại dành cho Mac chip Apple (M1 trở lên).
+
+**Sao lưu dữ liệu thế nào?**
+NEXORA tự sao lưu mỗi ngày, giữ 15 bản. Sao lưu tay, khôi phục hoặc xuất dữ liệu ở **Cài đặt → Dữ liệu & Backup**.
 
 ## Build từ mã nguồn
 
+Cần Node.js 22 trở lên.
+
 ```bash
-npm install
+git clone https://github.com/danny72vn/nexora.git
 ```
 ```bash
-npm run dev
+cd nexora && npm install
 ```
 ```bash
 npm run package
 ```
-Cần Node.js 22 trở lên. `npm run dev` build rồi chạy app; `npm run package` tạo `release/mac-arm64/NEXORA.app` (ký ad-hoc) và `release/NEXORA-<version>-arm64.dmg`. Typecheck: `npm run typecheck`. Muốn thử như máy mới cài (dữ liệu trống) mà không đụng dữ liệu thật: `NEXORA_DATA_DIR=/tmp/nexora-test npm run dev`.
 
-## Dữ liệu, backup và khôi phục
+App nằm ở `release/mac-arm64/NEXORA.app`, kèm file `.dmg`. Sửa code xong chạy `npm run typecheck`. Cấu trúc app: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-- Toàn bộ dữ liệu: `~/Library/Application Support/NEXORA/` — `nexora.db` (SQLite, WAL), `backups/`, `logs/`, `profiles/` (hồ sơ CLI của tài khoản thêm mới).
-- Cập nhật app không đụng tới thư mục này. Database có migration theo phiên bản; trước mỗi migration sẽ tự backup.
-- **Backup tự động** mỗi ngày (giữ 15 bản). Backup tay / khôi phục / xuất JSON: **Cài đặt → Dữ liệu & Backup**. Khôi phục sẽ backup dữ liệu hiện tại trước khi thay thế.
-- Kiểm tra toàn vẹn (`PRAGMA quick_check`) chạy mỗi lần khởi động và hiển thị trong Cài đặt.
-- Backup thủ công khi app đã tắt: chép nguyên thư mục `~/Library/Application Support/NEXORA/`.
-- Lịch sử gốc của Claude Code (`~/.claude/projects`) và Codex (`~/.codex/sessions`) **không** bị NEXORA sửa hay xoá; "Xoá" trong NEXORA chỉ xoá bản ghi trong NEXORA.
+## Giấy phép
 
-Xem thêm: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) (tính năng, kết quả kiểm thử, giới hạn).
+[AGPL-3.0](LICENSE). Bạn được dùng, sửa và chia sẻ NEXORA. Nếu phát hành bản đã sửa, hoặc chạy nó thành dịch vụ, bạn phải công khai mã nguồn theo cùng giấy phép.
 
-Tác giả: **Hoang Duc Anh (Danny)**, người Việt Nam · anhhd72@gmail.com. Logo của Claude, OpenAI/Codex, Kling, Dreamina, ElevenLabs, Gemini, Flow, Firefly, Suno lấy từ trang chính thức của từng nền tảng, thuộc về chủ sở hữu, chỉ dùng để nhận diện dịch vụ.
+## Tác giả
+
+Làm tại Việt Nam 🇻🇳 bởi **Hoang Duc Anh (Danny)** · anhhd72@gmail.com
+
+NEXORA có ích thì tặng repo một ⭐ nhé.
+
+<sub>Claude, OpenAI/Codex, Kling, Dreamina, ElevenLabs, Gemini, Flow, Firefly, Suno là thương hiệu của chủ sở hữu. Logo chỉ dùng để nhận diện dịch vụ.</sub>
