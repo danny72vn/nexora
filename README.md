@@ -15,6 +15,8 @@
 
 <sub>Free · macOS on Apple Silicon (M1 or later) · about 130 MB</sub>
 
+<sub>🪟 <a href="https://github.com/danny72vn/nexora/releases/download/v1.0.0/NEXORA-1.0.0-x64-setup.exe">Windows 10/11 installer (beta, not yet tested on a real PC)</a></sub>
+
 </div>
 
 ---

@@ -15,6 +15,8 @@
 
 <sub>Miễn phí · macOS chip Apple (M1 trở lên) · khoảng 130 MB</sub>
 
+<sub>🪟 <a href="https://github.com/danny72vn/nexora/releases/download/v1.0.0/NEXORA-1.0.0-x64-setup.exe">Bản cài Windows 10/11 (bản thử, chưa kiểm tra trên máy thật)</a></sub>
+
 </div>
 
 ---
