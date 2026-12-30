@@ -20,10 +20,10 @@ export function QuotaBar({ w, compact = false }: { w: any; compact?: boolean }) 
   const rem = w.usedPercent == null ? null : Math.max(0, Math.min(100, 100 - w.usedPercent));
   return (
     <div className="meter" title={`Nguồn: ${w.source} · cập nhật ${fmtDate(w.fetchedAt)}${w.stale ? ' · ' + t('stale') : ''}`} style={w.stale ? { opacity: 0.65 } : undefined}>
-      <div className="l"><span>{w.label}</span><b>{rem == null ? '—' : `${t('remaining')} ${rem.toFixed(0)}%`}</b></div>
+      <div className="l"><span>{w.label}</span><b>{/* plain Vietnamese: the DOM layer translates it via the 'còn {}%' template */}{rem == null ? '—' : `còn ${rem.toFixed(0)}%`}</b></div>
       <div className={`bar ${rem == null ? '' : cls(rem)}`}><i style={{ width: `${rem ?? 0}%` }} /></div>
       {!compact && <div className="muted small" style={{ display: 'flex', justifyContent: 'space-between', gap: 6, whiteSpace: 'nowrap', fontSize: 11 }}>
-        <span>{w.usedPercent != null ? `${t('used')} ${Number(w.usedPercent).toFixed(w.usedPercent % 1 ? 1 : 0)}%` : ''}</span>
+        <span>{w.usedPercent != null ? `đã dùng ${Number(w.usedPercent).toFixed(w.usedPercent % 1 ? 1 : 0)}%` : ''}</span>
         <span title={w.resetsAt ? `Làm mới ${resetWhen(w.resetsAt)} (${relTime(w.resetsAt, lang)})` : ''}>{w.resetsAt ? `↻ ${shortDur(w.resetsAt)}` : ''}</span>
       </div>}
       {compact && w.resetsAt && <div className="muted small">{t('reset')}: {resetWhen(w.resetsAt)}</div>}

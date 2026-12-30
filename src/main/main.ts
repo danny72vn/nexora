@@ -1,5 +1,6 @@
 // NEXORA main process.
 import { initBuddy, setBuddy, buddyOn } from './buddy';
+import { IS_WIN, openTerminal, userShell } from './plat';
 import { providerLogo, ensureProviderLogo } from './sitelogo';
 import { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, nativeTheme, Menu, clipboard, session } from 'electron';
 import fs from 'node:fs';
@@ -88,7 +89,9 @@ function createWindow() {
   const b = getSetting<{ x?: number; y?: number; width: number; height: number }>('windowBounds', { width: 1440, height: 900 });
   win = new BrowserWindow({
     ...b, minWidth: 900, minHeight: 600, show: false, title: 'NEXORA',
-    titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 16 },
+    ...(IS_WIN
+      ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#1a1b1e' : '#fafafa', symbolColor: nativeTheme.shouldUseDarkColors ? '#c9ccd4' : '#333', height: 47 } }
+      : { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 16 } }),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#151618' : '#f6f6f7',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false, plugins: true },
   });
@@ -115,7 +118,7 @@ function createWindow() {
   // Renderer can never navigate away or open windows; http(s) links go to the default browser.
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); openExternal(url); } });
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
-  win.on('closed', () => (win = null));
+  win.on('closed', () => { win = null; if (IS_WIN) app.quit(); }); // Windows has no Dock to reopen from: closing the window quits (running chats are guarded in before-quit)
 }
 function debounce<T extends (...a: any[]) => void>(fn: T, ms: number) { let t: NodeJS.Timeout | null = null; return (...a: any[]) => { if (t) clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function openExternal(url: string) { if (/^https?:\/\//i.test(url)) shell.openExternal(url); }
@@ -137,7 +140,7 @@ function boardAssets(paths: string[]) {
     const abs = path.resolve(String(raw || ''));
     // only the user's own files: under home or an external volume, never hidden folders / keychains / NEXORA's own data
     if (!(abs.startsWith(home + path.sep) || abs.startsWith('/Volumes/'))) continue;
-    if (/\/\.[^/]/.test(abs.slice(home.length)) || abs.includes('/Library/Keychains') || abs.startsWith(dataDir())) continue;
+    if (/[\\/]\.[^\\/]/.test(abs.slice(home.length)) || abs.includes('/Library/Keychains') || abs.startsWith(dataDir())) continue;
     let st: fs.Stats; try { st = fs.statSync(abs); } catch { continue; }
     const ext = path.extname(abs).slice(1).toLowerCase();
     const kind = st.isDirectory() ? 'dir' : /^(png|jpe?g|gif|webp|heic|bmp|svg)$/.test(ext) ? 'image' : /^(mp4|mov|m4v|webm)$/.test(ext) ? 'video' : /^(mp3|wav|m4a|aac|ogg)$/.test(ext) ? 'audio' : 'file';
@@ -457,16 +460,15 @@ const api: Record<string, (...a: any[]) => any> = {
   'convs.openInTerminal': async (id: string) => {
     const c = store.getConv(id)!; const a = acc.getAccount(c.account_id)!;
     const cli = await detectCli(c.provider);
-    const envLine = a.config_dir ? (c.provider === 'claude' ? `export CLAUDE_CONFIG_DIR='${a.config_dir}'` : `export CODEX_HOME='${a.config_dir}'`) : '';
-    const cmd = c.session_id ? (c.provider === 'claude' ? `'${cli.path}' --resume ${c.session_id}` : `'${cli.path}' resume ${c.session_id}`) : `'${cli.path}'`;
-    const f = path.join(sub('tmp'), `open-${id}.command`);
-    fs.writeFileSync(f, `#!/bin/zsh -l\n${envLine}\ncd '${(c.cwd || app.getPath('home')).replace(/'/g, "'\\''")}'\n${cmd}\n`, { mode: 0o700 });
-    await shell.openPath(f); return true;
+    if (!cli.path) throw new Error('Chưa cài CLI này.');
+    const env: Record<string, string> = a.config_dir ? (c.provider === 'claude' ? { CLAUDE_CONFIG_DIR: a.config_dir } : { CODEX_HOME: a.config_dir }) : {};
+    const cmd = c.session_id ? (c.provider === 'claude' ? [cli.path, '--resume', c.session_id] : [cli.path, 'resume', c.session_id]) : [cli.path];
+    await openTerminal({ name: `open-${id}`, env, cwd: c.cwd || app.getPath('home'), cmd, keepShell: IS_WIN }); return true;
   },
   // Antigravity has no interface other apps may drive (its agentapi only answers agents running inside it), and since
   // 2.x it ignores a folder passed on open, so NEXORA brings it up and copies a brief (with the folder) to paste there.
   'antigravity.open': async (dir: string | null, convId?: string) => {
-    const appPath = '/Applications/Antigravity.app';
+    const appPath = IS_WIN ? path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe') : '/Applications/Antigravity.app';
     if (!fs.existsSync(appPath)) throw new Error('Chưa cài Antigravity (antigravity.google).');
     const c = convId ? store.getConv(convId) : null; const cwd = dir || c?.cwd || app.getPath('home');
     if (!c) clipboard.writeText(cwd);
@@ -475,7 +477,7 @@ const api: Record<string, (...a: any[]) => any> = {
       const asks = items.filter(i => i.role === 'user' && i.text).slice(-3).map(i => `- ${String(i.text).replace(/\s+/g, ' ').slice(0, 400)}`);
       clipboard.writeText([`Tiếp tục việc này (chuyển từ NEXORA): ${c.title || ''}`.trim(), `Thư mục: ${cwd}`, asks.length ? `Các yêu cầu gần nhất:\n${asks.join('\n')}` : ''].filter(Boolean).join('\n'));
     }
-    await new Promise<void>((res, rej) => { const p = spawn('open', ['-a', appPath]); p.on('error', rej); p.on('exit', code => (code ? rej(new Error('Không mở được Antigravity.')) : res())); });
+    await new Promise<void>((res, rej) => { const p = IS_WIN ? spawn(appPath, [], { detached: true, stdio: 'ignore' }) : spawn('open', ['-a', appPath]); if (IS_WIN) { p.unref(); return res(); } p.on('error', rej); p.on('exit', code => (code ? rej(new Error('Không mở được Antigravity.')) : res())); });
     return { copied: !!c };
   },
   'approvals.decide': (d: any) => decideApproval(d),
@@ -693,7 +695,7 @@ const api: Record<string, (...a: any[]) => any> = {
   'dev.exec': (id: string, cwd: string, cmd: string) => {
     // A plain shell runner for Developer Mode. It runs exactly what the user typed, in their login env.
     const key = id || uid('dx_');
-    const p = spawn(process.env.SHELL || '/bin/zsh', ['-lc', cmd], { cwd: fs.existsSync(cwd) ? cwd : app.getPath('home'), env: cleanEnv() });
+    const [sh0, shArgs] = userShell(cmd); const p = spawn(sh0, shArgs, { cwd: fs.existsSync(cwd) ? cwd : app.getPath('home'), env: cleanEnv() });
     devProcs.set(key, p);
     const out = (s: string, err = false) => emit('dev:out', { key, text: s, err });
     p.stdout.on('data', d => out(String(d))); p.stderr.on('data', d => out(String(d), true));
@@ -701,7 +703,7 @@ const api: Record<string, (...a: any[]) => any> = {
     return key;
   },
   'dev.kill': (key: string) => { devProcs.get(key)?.kill('SIGINT'); },
-  'dev.openTerminal': async (cwd: string) => { const f = path.join(sub('tmp'), `term-${Date.now()}.command`); fs.writeFileSync(f, `#!/bin/zsh -l\ncd '${cwd.replace(/'/g, "'\\''")}'\nexec $SHELL -l\n`, { mode: 0o700 }); await shell.openPath(f); },
+  'dev.openTerminal': async (cwd: string) => { await openTerminal({ name: `term-${Date.now()}`, cwd, keepShell: true }); },
   'dev.logPath': () => path.join(sub('logs'), 'nexora.log'),
 };
 
@@ -738,15 +740,15 @@ function registerProtocol() {
 
 function buildMenu() {
   const t: Electron.MenuItemConstructorOptions[] = [
-    { label: 'NEXORA', submenu: [{ role: 'about' }, { type: 'separator' }, { label: 'Cài đặt…', accelerator: 'Cmd+,', click: () => emit('navigate', { page: 'settings' }) }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit' }] },
-    { label: 'Tệp', submenu: [{ label: 'Cuộc trò chuyện mới', accelerator: 'Cmd+N', click: () => emit('shortcut', 'new') }, { label: 'Tìm kiếm', accelerator: 'Cmd+K', click: () => emit('shortcut', 'search') }, { type: 'separator' }, { role: 'close' }] },
+    { label: 'NEXORA', submenu: [{ role: 'about' }, { type: 'separator' }, { label: 'Cài đặt…', accelerator: 'CmdOrCtrl+,', click: () => emit('navigate', { page: 'settings' }) }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit' }] },
+    { label: 'Tệp', submenu: [{ label: 'Cuộc trò chuyện mới', accelerator: 'CmdOrCtrl+N', click: () => emit('shortcut', 'new') }, { label: 'Tìm kiếm', accelerator: 'CmdOrCtrl+K', click: () => emit('shortcut', 'search') }, { type: 'separator' }, { role: 'close' }] },
     { role: 'editMenu' },
     { label: 'Hiển thị', submenu: [
-      { label: 'Standard Mode', accelerator: 'Cmd+1', click: () => emit('shortcut', 'mode:standard') },
-      { label: 'Focus Mode', accelerator: 'Cmd+2', click: () => emit('shortcut', 'mode:focus') },
-      { label: 'Developer Mode', accelerator: 'Cmd+3', click: () => emit('shortcut', 'mode:developer') },
-      { type: 'separator' }, { label: 'Ẩn/hiện sidebar trái', accelerator: 'Cmd+B', click: () => emit('shortcut', 'toggle:left') },
-      { label: 'Ẩn/hiện sidebar phải', accelerator: 'Cmd+Alt+B', click: () => emit('shortcut', 'toggle:right') },
+      { label: 'Standard Mode', accelerator: 'CmdOrCtrl+1', click: () => emit('shortcut', 'mode:standard') },
+      { label: 'Focus Mode', accelerator: 'CmdOrCtrl+2', click: () => emit('shortcut', 'mode:focus') },
+      { label: 'Developer Mode', accelerator: 'CmdOrCtrl+3', click: () => emit('shortcut', 'mode:developer') },
+      { type: 'separator' }, { label: 'Ẩn/hiện sidebar trái', accelerator: 'CmdOrCtrl+B', click: () => emit('shortcut', 'toggle:left') },
+      { label: 'Ẩn/hiện sidebar phải', accelerator: 'CmdOrCtrl+Alt+B', click: () => emit('shortcut', 'toggle:right') },
       { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' },
       ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' } as Electron.MenuItemConstructorOptions]),
     ] },
@@ -792,6 +794,9 @@ app.whenReady().then(() => {
 });
 // Dock icon / Cmd+Tab: always bring the main window back, even when it's minimized or hidden behind other apps.
 app.on('activate', () => { if (!win || win.isDestroyed()) { createWindow(); return; } if (win.isMinimized()) win.restore(); if (!win.isVisible()) win.show(); win.focus(); });
+// Windows: a second launch (Start menu, taskbar) focuses the running app instead of opening a second copy on the same data.
+if (IS_WIN && !app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
 app.on('window-all-closed', () => { /* keep running on macOS so agent sessions continue */ });
 let quitting = false;
 let lastExit: { unclean: boolean; interrupted: string[] } = { unclean: false, interrupted: [] };

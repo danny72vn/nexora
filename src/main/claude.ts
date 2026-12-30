@@ -2,6 +2,7 @@
 // executable (pathToClaudeCodeExecutable) with the account's own config dir. Uses the existing login;
 // API-key env vars are stripped so requests stay on the subscription (no surprise API charges).
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { query, type Query, type SDKMessage, type SDKUserMessage, type PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import { accountEnv, getAccount, recordIdentity, type Account } from './accounts';
@@ -86,7 +87,7 @@ export class ClaudeSession implements LiveSession {
       options: {
         pathToClaudeCodeExecutable: cli.path,
         env,
-        cwd: conv.cwd || env.HOME,
+        cwd: conv.cwd || env.HOME || os.homedir(),
         resume: conv.session_id || undefined,
         model: (opts.model ?? conv.model) || undefined,
         effort: ((opts.effort ?? conv.effort) || undefined) as any,
@@ -311,7 +312,7 @@ export async function claudeControlProbe(acc: Account, what: { usage?: boolean; 
   if (!cli.path) throw new Error('Claude Code chưa được cài.');
   const inbox = new Inbox();
   const env = accountEnv(acc);
-  const qy = query({ prompt: inbox, options: { pathToClaudeCodeExecutable: cli.path, env, cwd: env.HOME, settingSources: ['user', 'project', 'local'], stderr: () => {} } });
+  const qy = query({ prompt: inbox, options: { pathToClaudeCodeExecutable: cli.path, env, cwd: env.HOME || os.homedir(), settingSources: ['user', 'project', 'local'], stderr: () => {} } });
   const timeout = new Promise<never>((_r, rej) => setTimeout(() => rej(new Error('Claude Code không phản hồi (timeout)')), 45000));
   try {
     const init = await Promise.race([qy.initializationResult(), timeout]);

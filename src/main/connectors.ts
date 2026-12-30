@@ -12,6 +12,7 @@ import { shell, BrowserWindow, session as eSession, app } from 'electron';
 import { q, getSetting, setSetting } from './db';
 import { log, now, sub } from './core';
 import { getSecret, setSecret, deleteSecret, type Account } from './accounts';
+import { openTerminal } from './plat';
 import { findField, getPath } from './creditparse';
 import { run, loadLoginEnv } from './shellenv';
 
@@ -76,9 +77,7 @@ export async function cliReadCredits(c: CliConnector, a: Account): Promise<Credi
 export function cliOpenLogin(c: CliConnector, a: Account) {
   return findBin(c).then(bin => {
     if (!bin) throw new Error(`Chưa cài ${c.bin}.`);
-    const file = path.join(sub('tmp'), `login-${a.id}.command`);
-    fs.writeFileSync(file, `#!/bin/zsh -l\necho "NEXORA — đăng nhập: ${a.label.replace(/"/g, '')} (profile ${cliProfile(a)})"\n'${bin}' auth login${a.auth_state === 'expired' ? ' --force' : ''} --profile '${cliProfile(a)}'\necho; echo "Xong. Quay lại NEXORA và bấm Refresh."\n`, { mode: 0o700 });
-    return shell.openPath(file);
+    return openTerminal({ name: `login-${a.id}`, title: `NEXORA — đăng nhập: ${a.label} (profile ${cliProfile(a)})`, cmd: [bin, 'auth', 'login', ...(a.auth_state === 'expired' ? ['--force'] : []), '--profile', cliProfile(a)], after: 'Xong. Quay lại NEXORA và bấm Refresh.' });
   });
 }
 

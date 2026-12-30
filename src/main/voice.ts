@@ -9,7 +9,9 @@ import { dataDir, uid } from './core';
 import { getSetting } from './db';
 
 const first = (xs: string[]) => xs.find(p => { try { return fs.statSync(p).isFile(); } catch { return false; } }) || null;
-const bin = (n: string) => first(['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'].map(d => path.join(d, n)));
+const bin = (n: string) => process.platform === 'win32'
+  ? first((process.env.Path || process.env.PATH || '').split(';').filter(Boolean).map(d => path.join(d, n + '.exe')))
+  : first(['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'].map(d => path.join(d, n)));
 
 function model() {
   const set = getSetting<string | null>('whisperModel', null); if (set && fs.existsSync(set)) return set;
@@ -25,6 +27,7 @@ export function voiceStatus() {
 }
 export async function askMic() {
   if (systemPreferences.getMediaAccessStatus('microphone') === 'granted') return true;
+  if (process.platform !== 'darwin') return true; // Windows asks in its own privacy settings; there is no prompt API
   return systemPreferences.askForMediaAccess('microphone');
 }
 

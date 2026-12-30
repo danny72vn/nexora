@@ -9,7 +9,8 @@
     "start": "npm run build && electron .",
     "dev": "node scripts/build.mjs && electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "package": "npm run build && zsh scripts/package.sh"
+    "package": "npm run build && zsh scripts/package.sh",
+    "package:win": "npm run build && electron-builder --win nsis --x64"
   },
   "license": "AGPL-3.0-only",
   "type": "commonjs",
@@ -68,8 +69,30 @@
       "vi",
       "zh_CN",
       "ko",
-      "ja"
+      "ja",
+      "en-US",
+      "zh-CN"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "NEXORA-${version}-x64-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "NEXORA",
+      "artifactName": "NEXORA-${version}-x64-setup.${ext}"
+    }
   }
 }

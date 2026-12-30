@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+if ((window as any).nexora?.platform === 'win32') document.documentElement.classList.add('win');
 import { App } from './App';
 import { Splash } from './components/Intro';
 import { init } from './state';

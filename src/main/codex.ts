@@ -2,7 +2,7 @@
 // Codex Desktop / IDE extensions use). One app-server process per account (CODEX_HOME isolation).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { accountEnv, getAccount, recordIdentity, type Account } from './accounts';
-import { detectCli } from './shellenv';
+import { cliCmd, detectCli } from './shellenv';
 import { log, now, uid, emit } from './core';
 import { patchConv, getConv, registerArtifact, notify, autoTitle } from './store';
 import { changeState, convEmit, pushItem, requestApproval, live, cancelApprovalsFor, type LiveSession, type SendOpts } from './sessions';
@@ -26,7 +26,7 @@ export class CodexServer {
     this.ready = (async () => {
       const cli = await detectCli('codex');
       if (!cli.path) throw new Error('Không tìm thấy Codex CLI trên máy.');
-      const p = spawn(cli.path, ['app-server'], { env: accountEnv(this.account), stdio: ['pipe', 'pipe', 'pipe'] });
+      const [cc, ca] = cliCmd(cli.path, ['app-server']); const p = spawn(cc, ca, { env: accountEnv(this.account), stdio: ['pipe', 'pipe', 'pipe'] });
       this.proc = p;
       p.stdout!.setEncoding('utf8');
       p.stdout!.on('data', (d: string) => this.onData(d));

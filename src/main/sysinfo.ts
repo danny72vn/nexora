@@ -84,7 +84,59 @@ async function aiProcs() {
   return { cpu: cpu / os.cpus().length, rss, n, claude, codex };
 }
 
+// ---- Windows: the same numbers from built-in Windows tools (no admin rights, nothing installed) ----
+const IS_WIN = process.platform === 'win32';
+const ps = (script: string, timeout = 8000) => sh('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], timeout);
+let winSlow: { at: number; battery: any; wifi: any } | null = null;
+async function winSlowStats() {
+  if (winSlow && Date.now() - winSlow.at < 60e3) return winSlow;
+  let battery: any = null, wifi: any = null;
+  try {
+    const j = JSON.parse((await ps('Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining,BatteryStatus | ConvertTo-Json -Compress')) || 'null');
+    const b = Array.isArray(j) ? j[0] : j;
+    if (b && b.EstimatedChargeRemaining != null) { const ac = [2, 6, 7, 8, 9].includes(+b.BatteryStatus); battery = { pct: +b.EstimatedChargeRemaining, state: ac ? 'charging' : 'discharging', ac, remaining: null }; }
+  } catch {}
+  const w = await sh('netsh', ['wlan', 'show', 'interfaces']);
+  if (/^\s*State\s*:\s*connected/im.test(w)) {
+    const g = (k: string) => new RegExp(`^\\s*${k}\\s*:\\s*(.+)$`, 'im').exec(w)?.[1]?.trim() || null;
+    const sig = +(g('Signal') || '').replace('%', '');
+    const band = g('Band'); const ch = +(g('Channel') || 0);
+    wifi = { on: true, ssid: null, rssi: isFinite(sig) && sig ? Math.round(sig / 2 - 100) : null, band: band ? band.replace(/\s+/g, '') : ch ? (ch > 14 ? '5GHz' : '2.4GHz') : null, phy: g('Radio type'), rate: +(g('Receive rate \\(Mbps\\)') || 0) || null };
+  } else if (w) wifi = { on: false, wired: true };
+  winSlow = { at: Date.now(), battery, wifi };
+  return winSlow;
+}
+let prevNetW: { t: number; rx: number; tx: number } | null = null;
+async function winNet() {
+  const out = await sh('netstat', ['-e']);
+  const m = /^\s*Bytes\s+(\d+)\s+(\d+)/im.exec(out);
+  if (!m) return { iface: null, rx: null, tx: null };
+  const rx = +m[1], tx = +m[2], t = Date.now(); const p = prevNetW; prevNetW = { t, rx, tx };
+  if (!p || t - p.t < 300) return { iface: 'net', rx: null, tx: null };
+  const s = (t - p.t) / 1000;
+  return { iface: 'net', rx: Math.max(0, (rx - p.rx) / s), tx: Math.max(0, (tx - p.tx) / s) };
+}
+async function winAi() {
+  const out = await sh('tasklist', ['/fo', 'csv', '/nh']);
+  let rss = 0, n = 0, claude = 0, codex = 0;
+  for (const l of out.split(/\r?\n/)) {
+    const f = l.split('","').map(x => x.replace(/^"|"$/g, '')); const name = (f[0] || '').toLowerCase();
+    if (!/^(claude|codex|nexora)/.test(name)) continue;
+    rss += (+(f[4] || '').replace(/[^\d]/g, '') || 0) * 1024; n++;
+    if (name.startsWith('claude')) claude++; if (name.startsWith('codex')) codex++;
+  }
+  return { cpu: null, rss, n, claude, codex };
+}
+async function winStats() {
+  const [n, slow, ai] = await Promise.all([winNet(), winSlowStats(), winAi()]);
+  const total = os.totalmem();
+  let disk: { free: number; total: number } | null = null;
+  try { const s = fs.statfsSync((process.env.SystemDrive || 'C:') + '\\'); disk = { free: s.bavail * s.bsize, total: s.blocks * s.bsize }; } catch {}
+  return { at: Date.now(), cpu: cpuPct(), cores: os.cpus().length, model: os.cpus()[0]?.model || '', mem: { used: total - os.freemem(), total }, net: n, wifi: slow.wifi, battery: slow.battery, ai, disk, uptime: os.uptime() };
+}
+
 export async function sysStats() {
+  if (IS_WIN) return winStats();
   const [m, n, b, ai] = await Promise.all([mem(), net(), battery(), aiProcs()]);
   const w = await wifi(n.iface);
   let disk: { free: number; total: number } | null = null;

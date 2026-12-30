@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('nexora', {
     return () => ipcRenderer.removeListener('nexora:event', h);
   },
   pathForFile: (f: File) => webUtils.getPathForFile(f),
+  platform: process.platform,
 });

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { safeStorage, shell } from 'electron';
+import { openTerminal } from './plat';
 import { q, getSetting } from './db';
 import { makeParser } from './creditparse';
 import { sub, uid, now, log, emit } from './core';
@@ -217,11 +218,8 @@ function warnDuplicate(id: string) {
 export async function openLogin(a: Account) {
   const cli = await detectCli(a.provider as 'claude' | 'codex');
   if (!cli.path) throw new Error('Chưa cài CLI này.');
-  const envLine = a.config_dir ? (a.provider === 'claude' ? `export CLAUDE_CONFIG_DIR='${a.config_dir}'` : `export CODEX_HOME='${a.config_dir}'`) : '';
-  const cmd = a.provider === 'claude' ? `'${cli.path}' auth login` : `'${cli.path}' login`;
-  const file = path.join(sub('tmp'), `login-${a.id}.command`);
-  fs.writeFileSync(file, `#!/bin/zsh -l\n${envLine}\necho "NEXORA — đăng nhập: ${a.label.replace(/"/g, '')}"\n${cmd}\necho; echo "Xong. Quay lại NEXORA và bấm 'Kiểm tra'."\n`, { mode: 0o700 });
-  await shell.openPath(file);
+  const env: Record<string, string> = a.config_dir ? (a.provider === 'claude' ? { CLAUDE_CONFIG_DIR: a.config_dir } : { CODEX_HOME: a.config_dir }) : {};
+  await openTerminal({ name: `login-${a.id}`, env, title: `NEXORA — đăng nhập: ${a.label}`, cmd: a.provider === 'claude' ? [cli.path, 'auth', 'login'] : [cli.path, 'login'], after: "Xong. Quay lại NEXORA và bấm 'Kiểm tra'." });
 }
 
 /** Isolation test: each CLI profile must report a distinct identity and a distinct config dir. */
@@ -250,7 +248,7 @@ export async function isolationReport() {
 
 // ---- secrets (Keychain-backed via Electron safeStorage; never plaintext in DB) ----
 export function setSecret(key: string, value: string) {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('macOS Keychain không khả dụng.');
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Kho khoá bảo mật của hệ điều hành không khả dụng.');
   q.run('INSERT INTO secrets(key,blob,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET blob=excluded.blob, updated_at=excluded.updated_at', key, safeStorage.encryptString(value), now());
 }
 export function getSecret(key: string): string | null {
