@@ -39,6 +39,16 @@ It is **not** a new chatbot and has no server of its own. Every request goes thr
 | 🤖 **Nexo** | A small assistant that tells you when the AI is done or waiting for your approval, and shares tips along the way. |
 | 🌏 **5 languages** | Tiếng Việt · English · 中文 · 한국어 · 日本語 |
 
+## Screenshots
+
+**Home** — your Mac at a glance: CPU, RAM, network, battery, disk, plus what is new in Claude Code & Codex.
+
+<img src="docs/img/home.png" alt="NEXORA home" width="100%">
+
+**AI accounts** — every Claude Code / Codex account with its 5-hour and weekly limits, plus credits on image/video/voice platforms.
+
+<img src="docs/img/accounts.png" alt="NEXORA accounts" width="100%">
+
 ## Install in 3 steps
 
 > **Before you start:** install and sign in to at least one of [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) (2.1.326 or later) or the [Codex CLI](https://github.com/openai/codex). NEXORA uses them, it doesn't replace them.

@@ -39,6 +39,16 @@ NEXORA **không** phải chatbot mới và không có máy chủ riêng. Mọi y
 | 🤖 **Nexo** | Trợ lý nhỏ báo khi AI làm xong hay cần bạn duyệt, kèm mẹo dùng hằng ngày. |
 | 🌏 **5 ngôn ngữ** | Tiếng Việt · English · 中文 · 한국어 · 日本語 |
 
+## Ảnh chụp màn hình
+
+**Trang chủ** — tình hình máy Mac: CPU, RAM, mạng, pin, ổ đĩa, kèm tin mới của Claude Code & Codex.
+
+<img src="docs/img/home.png" alt="NEXORA home" width="100%">
+
+**Tài khoản AI** — mọi tài khoản Claude Code / Codex với hạn mức 5 giờ và tuần, cùng credit các nền tảng ảnh/video/giọng.
+
+<img src="docs/img/accounts.png" alt="NEXORA accounts" width="100%">
+
 ## Cài đặt 3 bước
 
 > **Trước khi cài:** cần cài sẵn và đăng nhập ít nhất một trong hai: [Claude Code](https://docs.claude.com/en/docs/claude-code/setup) (2.1.326 trở lên) hoặc [Codex CLI](https://github.com/openai/codex). NEXORA dùng chúng chứ không thay thế.
