@@ -4,7 +4,7 @@
 // ElevenLabs: official REST API with the user's API key (stored in Keychain).
 // Kling / Dreamina / future platforms: connectors.ts (official remote MCP with OAuth, or the platform's CLI).
 // Everything else: manual entry, clearly labelled as such.
-import { q } from './db';
+import { q, getSetting, setSetting } from './db';
 import { emit, now, log } from './core';
 import { listAccounts, getAccount, getSecret, providerDef, type Account } from './accounts';
 import { notify } from './store';
@@ -93,11 +93,14 @@ export function refreshAccount(accountId: string): Promise<any> {
         const C = await import('./connectors');
         const r = def.connector.type === 'mcp' ? await C.mcpReadCredits(def.connector, a) : await C.cliReadCredits(def.connector, a);
         if ('reason' in r) {
+          // Signed out on the platform's side (token expired or revoked): say so once, instead of quietly showing old numbers.
+          if (a.auth_state === 'ok' && r.reason !== 'not_installed') notify('disconnected', `${a.label}: đã bị đăng xuất`, 'Phiên đăng nhập trên nền tảng đã hết. Vào Cài đặt → Tài khoản, bấm Kết nối để đăng nhập lại.', a.id);
           q.run('UPDATE accounts SET auth_state=?, auth_checked_at=? WHERE id=?', r.reason === 'not_installed' ? 'not_installed' : r.reason === 'expired' ? 'expired' : 'logged_out', now(), a.id);
           return { ok: false, reason: r.reason === 'not_installed' ? 'not_installed' : r.reason === 'expired' ? 'auth' : 'need_connect' };
         }
         save(a.id, 'credits', { used: r.total != null && r.left != null ? r.total - r.left : null, total: r.total ?? r.left, unit: r.unit, resetsAt: r.resetsAt ?? null, source: def.connector.type === 'mcp' ? `${def.id}:mcp` : `${def.id}:cli`, raw: { plan: r.plan, planEndsAt: r.planEndsAt, ...r.extra } });
         q.run("UPDATE accounts SET plan=COALESCE(?,plan), auth_state='ok', auth_checked_at=? WHERE id=?", r.plan ?? null, now(), a.id);
+        if (def.connector.type === 'mcp' && (!a.email || a.auth_state !== 'ok')) await syncMcpIdentity(a.id).catch(() => null);
         if (r.planEndsAt) q.run(`INSERT INTO manual_usage(account_id,renews_at,updated_at) VALUES(?,?,?) ON CONFLICT(account_id) DO UPDATE SET renews_at=excluded.renews_at, updated_at=excluded.updated_at`, a.id, r.planEndsAt, now());
         return { ok: true };
       }
@@ -153,4 +156,23 @@ export function checkRenewals() {
       if (!q.get('SELECT 1 FROM settings WHERE key=?', key)) { q.run('INSERT INTO settings(key,value) VALUES(?,?)', key, '1'); notify('renewal', `${m.label}: sắp gia hạn`, new Date(m.renews_at).toLocaleDateString('vi-VN'), null); }
     }
   }
+}
+
+/** Which platform account an MCP sign-in belongs to: shown under the account name, and a warning when two NEXORA
+ *  accounts are signed in to the same platform account (easy to do when Chrome holds several logins). */
+export async function syncMcpIdentity(id: string): Promise<string | null> {
+  const a = getAccount(id); const c = a ? providerDef(a.provider)?.connector : null;
+  if (!a || !c || c.type !== 'mcp') return null;
+  const { mcpIdentity } = await import('./connectors');
+  const who = await mcpIdentity(c, a);
+  if (!who || !(who.email || who.name || who.id)) return null;
+  const key = who.id || who.email || who.name!;
+  setSetting(`connector.identity.${id}`, key);
+  q.run('UPDATE accounts SET email=? WHERE id=?', who.email || who.name || (who.id ? `ID ${who.id}` : null), id);
+  emit('accounts:changed', null);
+  const dup = listAccounts().find(x => x.id !== id && x.provider === a.provider && getSetting<string | null>(`connector.identity.${x.id}`, null) === key);
+  if (!dup) return null;
+  const msg = `"${a.label}" và "${dup.label}" đang đăng nhập cùng một tài khoản ${providerDef(a.provider)?.name}${who.email ? ` (${who.email})` : ''}. Bấm Ngắt kết nối ở một bên, rồi Kết nối lại bằng tài khoản kia.`;
+  notify('disconnected', 'Hai tài khoản trùng một đăng nhập', msg, id);
+  return msg;
 }

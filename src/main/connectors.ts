@@ -82,7 +82,7 @@ export function cliOpenLogin(c: CliConnector, a: Account) {
 }
 
 // ---------- Remote MCP over OAuth (Kling, …) ----------
-type Tokens = { access_token: string; refresh_token?: string; expires_at?: number; token_endpoint: string; client_id: string; resource: string };
+type Tokens = { access_token: string; refresh_token?: string; id_token?: string; expires_at?: number; token_endpoint: string; client_id: string; resource: string };
 const tokKey = (accId: string) => `${accId}:oauth`;
 const b64url = (b: Buffer) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -149,7 +149,7 @@ export async function mcpConnect(c: McpConnector, a: Account, opts: { external?:
       body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, client_id: client.client_id, code_verifier: verifier, resource }) });
     const tj: any = await tr.json().catch(() => ({}));
     if (!tr.ok || !tj.access_token) throw new Error(`Đổi mã đăng nhập thất bại (${tr.status}).`);
-    saveTokens(a.id, { access_token: tj.access_token, refresh_token: tj.refresh_token, expires_at: tj.expires_in ? now() + tj.expires_in * 1000 : undefined, token_endpoint: meta.token_endpoint, client_id: client.client_id, resource });
+    saveTokens(a.id, { access_token: tj.access_token, refresh_token: tj.refresh_token, id_token: tj.id_token, expires_at: tj.expires_in ? now() + tj.expires_in * 1000 : undefined, token_endpoint: meta.token_endpoint, client_id: client.client_id, resource });
     log('info', 'connector connected', a.id, a.provider);
   } finally { server.close(); pendingLogin = null; }
 }
@@ -166,7 +166,7 @@ async function accessToken(id: string): Promise<string | null> {
     body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: t.client_id, resource: t.resource }) });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) return null;
-  saveTokens(id, { ...t, access_token: j.access_token, refresh_token: j.refresh_token || t.refresh_token, expires_at: j.expires_in ? now() + j.expires_in * 1000 : undefined });
+  saveTokens(id, { ...t, access_token: j.access_token, refresh_token: j.refresh_token || t.refresh_token, id_token: j.id_token || t.id_token, expires_at: j.expires_in ? now() + j.expires_in * 1000 : undefined });
   return j.access_token;
 }
 /** Streamable-HTTP MCP: the reply is either JSON or an SSE stream carrying the JSON-RPC message. */
@@ -199,11 +199,30 @@ async function openMcp(url: string, token: string) {
 const noArgs = (t: any) => !(t.inputSchema?.required || []).length;
 const WRITE = /(generat|creat|delet|upload|updat|submit|cancel|logout|send|edit|remove|buy|pay|image|video|audio|feedback)/i;
 const pickCreditTool = (tools: any[]) => tools.find(t => noArgs(t) && !WRITE.test(t.name) && /(credit|balance|quota|usage|membership|subscription|points)/i.test(t.name))?.name as string | undefined;
-const pickWhoTool = (tools: any[]) => tools.find(t => noArgs(t) && /^(who_?am_?i|whoami|get_?me|me|user_?info|get_?user(_?info)?|account_?info|get_?account|profile|get_?profile)$/i.test(t.name))?.name as string | undefined;
+const pickWhoTool = (tools: any[]) => tools.find(t => noArgs(t) && /^(who_?am_?i|whoami|get_?me|me|user_?info|get_?(current_?)?user(_?info)?|(get_?)?account_?(info|overview)|get_?account|profile|get_?profile)$/i.test(t.name))?.name as string | undefined;
+/** Claims inside a sign-in token (JWT), read only to show which platform account it belongs to. Never logged. */
+function jwtClaims(tok?: string): any { try { const p = (tok || '').split('.')[1]; return p ? JSON.parse(Buffer.from(p.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')) : null; } catch { return null; } }
 
 /** Which platform account this sign-in belongs to (shown in NEXORA, used to warn about two NEXORA accounts on one login). */
 export async function mcpIdentity(c: McpConnector, a: Account): Promise<{ email?: string; name?: string; id?: string } | null> {
   const token = await accessToken(a.id); if (!token) return null;
+  // 1) the sign-in itself: OpenID id_token / JWT access token usually carry the email (scope "openid email")
+  try {
+    const t: Tokens = JSON.parse(getSecret(tokKey(a.id)) || '{}');
+    for (const cl of [jwtClaims(t.id_token), jwtClaims(t.access_token)]) {
+      if (cl && (cl.email || cl.preferred_username || cl.name)) return { email: cl.email || (String(cl.preferred_username || '').includes('@') ? cl.preferred_username : undefined), name: cl.name || cl.nickname || cl.preferred_username, id: cl.sub ? String(cl.sub) : undefined };
+    }
+  } catch {}
+  // 2) OpenID userinfo next to the token endpoint (…/token → …/userinfo), asked with the same sign-in
+  try {
+    const t: Tokens = JSON.parse(getSecret(tokKey(a.id)) || '{}');
+    if (t.token_endpoint && /\/token$/.test(t.token_endpoint)) {
+      const r = await fetch(t.token_endpoint.replace(/\/token$/, '/userinfo'), { headers: { authorization: `Bearer ${token}`, accept: 'application/json', ...UA() }, signal: AbortSignal.timeout(10000) });
+      const u: any = r.ok ? await r.json().catch(() => null) : null;
+      if (u && (u.email || u.name || u.preferred_username)) return { email: u.email, name: u.name || u.preferred_username, id: u.sub ? String(u.sub) : undefined };
+    }
+  } catch {}
+  // 3) a read-only "who am I" tool on the platform's MCP
   try {
     const s = await openMcp(c.url, token); const who = pickWhoTool(await s.tools()); if (!who) return null;
     const j = await s.call(who); if (!j) return null;
@@ -215,7 +234,8 @@ export async function mcpReadCredits(c: McpConnector, a: Account): Promise<Credi
   const token = await accessToken(a.id); if (!token) return { reason: 'auth' };
   try {
     const s = await openMcp(c.url, token);
-    const tool = c.tool || pickCreditTool(await s.tools());
+    const list = await s.tools();
+    const tool = c.tool || pickCreditTool(list);
     // Connected, but this platform's MCP has no read-only balance tool: keep the sign-in, show no number (never a guess).
     if (!tool) return { left: null, total: null, unit: 'credit', plan: null, extra: { noCreditTool: true } };
     const data = await s.call(tool);

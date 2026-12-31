@@ -127,10 +127,10 @@ export function Home() {
               <div key={a.id} className="ccard" title={w ? `Nguồn: ${w.source} · cập nhật ${fmtDate(w.fetchedAt)}` : ''}>
                 <ProvBadge p={a.provider} s={22} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="cn">{a.label}</div>
-                  <div className="cv">{left != null ? <><b>{fmtN(left)}</b> {w.unit || ''}</> : r != null ? <b className={tone(r)}>còn {r.toFixed(0)}%</b> : <span className="muted">{a.auth_state === 'logged_out' ? 'Cần đăng nhập' : 'Chưa có số liệu'}</span>}</div>
+                  <div className="cn" title={a.email || ''}>{a.label}{a.email && <span className="muted notr" style={{ fontWeight: 400 }}> · {a.email}</span>}</div>
+                  <div className="cv">{a.auth_state === 'logged_out' || a.auth_state === 'expired' ? <span className="warn">Cần đăng nhập lại</span> : left != null ? <><b>{fmtN(left)}</b> {w.unit || ''}</> : r != null ? <b className={tone(r)}>còn {r.toFixed(0)}%</b> : <span className="muted">{a.auth_state === 'logged_out' ? 'Cần đăng nhập' : 'Chưa có số liệu'}</span>}</div>
                 </div>
-                {w?.stale && <span className="muted small" title="Số liệu cũ, bấm ↻ để cập nhật">cũ</span>}
+                {w?.stale && a.auth_state === 'ok' && <span className="muted small" title="Số liệu cũ, bấm ↻ để cập nhật">cũ</span>}
                 {needConnect(a, providers.find((p: any) => p.id === a.provider)) && <span onClick={e => e.stopPropagation()}><AccountActions a={a} p={providers.find((p: any) => p.id === a.provider)} compact /></span>}
                 <AccMenu a={a} />
               </div>

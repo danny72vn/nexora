@@ -416,6 +416,7 @@ export async function unannounce(id: string) { const { data } = await client().f
 
 // ---- usage stats the member chose to share (counts only) ----
 export async function usagePush(r: { day: string; minutes: number; ai_msgs: number; convs: number; pages: Record<string, number>; providers: Record<string, number> }) {
+  if (!configured()) return false; // community server switched off: nothing to send, not an error
   const { data } = await client().auth.getSession(); if (!data.session) return false;
   const row = { user_id: data.session.user.id, day: r.day, minutes: Math.min(1440, Math.max(0, Math.round(r.minutes))), ai_msgs: Math.max(0, r.ai_msgs | 0), convs: Math.max(0, r.convs | 0), pages: r.pages || {}, providers: r.providers || {}, updated_at: new Date().toISOString() };
   // Not an upsert: ON CONFLICT DO UPDATE would also need UPDATE on user_id/day, which members (rightly) don't have,

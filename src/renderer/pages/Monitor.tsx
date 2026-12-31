@@ -97,7 +97,7 @@ export function AccountActions({ a, p, compact }: { a: any; p: any; compact?: bo
   </>;
 }
 
-export const needConnect = (a: any, p: any) => p?.web ? a.auth_state !== 'ok' : p?.adapter === 'elevenlabs-api' ? !a.hasApiKey : p?.adapter === 'connector' ? (p.connectorType === 'mcp' ? !a.hasOauth : a.auth_state === 'logged_out' || a.auth_state === 'expired') : false;
+export const needConnect = (a: any, p: any) => p?.web ? a.auth_state !== 'ok' : p?.adapter === 'elevenlabs-api' ? !a.hasApiKey : p?.adapter === 'connector' ? (p.connectorType === 'mcp' ? !a.hasOauth || a.auth_state === 'logged_out' || a.auth_state === 'expired' : a.auth_state === 'logged_out' || a.auth_state === 'expired') : false;
 
 function Spark({ rows }: { rows: any[] }) {
   if (rows.length < 2) return <div className="muted">Chưa đủ dữ liệu lịch sử.</div>;

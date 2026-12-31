@@ -279,15 +279,7 @@ const api: Record<string, (...a: any[]) => any> = {
     const a = acc.getAccount(id)!; const c = acc.providerDef(a.provider)?.connector; if (!c) throw new Error('Nền tảng này chưa có nguồn chính thức.');
     if (c.type === 'mcp') {
       await mcpConnect(c, a, opts);
-      let warn: string | null = null;
-      const who = await mcpIdentity(c, a);
-      if (who && (who.email || who.name || who.id)) {
-        const key = who.id || who.email || who.name!;
-        setSetting(`connector.identity.${id}`, key);
-        q.run('UPDATE accounts SET email=? WHERE id=?', who.email || who.name || null, id);
-        const dup = acc.listAccounts().find(x => x.id !== id && x.provider === a.provider && getSetting<string | null>(`connector.identity.${x.id}`, null) === key);
-        if (dup) warn = `Tài khoản này đăng nhập cùng một tài khoản ${acc.providerDef(a.provider)?.name} với "${dup.label}". Bấm Ngắt kết nối rồi Kết nối lại và đăng nhập tài khoản khác.`;
-      }
+      const warn = await usage.syncMcpIdentity(id).catch(() => null);
       const r: any = await usage.refreshAccount(id);
       return { ...r, warn };
     }
